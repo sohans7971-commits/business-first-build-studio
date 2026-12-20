@@ -1,9 +1,13 @@
-import { Link, useRouterState } from "@tanstack/react-router";
-import { Award, BookOpenText, FileText, LayoutDashboard, School } from "lucide-react";
+import { Link, useRouter, useRouterState } from "@tanstack/react-router";
+import { Award, BookOpenText, FileText, LayoutDashboard, LogOut, School, ScrollText } from "lucide-react";
+import { toast } from "sonner";
+
+import { lovable } from "@/integrations/lovable-client";
 
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarHeader,
@@ -17,10 +21,12 @@ const items = [
   { title: "प्रवेश व निर्गम रजिस्टर", to: "/register", icon: BookOpenText },
   { title: "शाळा सोडल्याचा दाखला", to: "/leaving-certificate", icon: FileText },
   { title: "बोनाफाईड प्रमाणपत्र", to: "/bonafide", icon: Award },
+  { title: "निर्गम उतारा", to: "/gr-extract", icon: ScrollText },
 ] as const;
 
 export function AppSidebar() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const router = useRouter();
 
   return (
     <Sidebar collapsible="icon">
@@ -52,6 +58,25 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              tooltip="बाहेर पडा (लॉगआउट)"
+              className="h-11"
+              onClick={() => {
+                void lovable.auth.signOut({ callbackURL: "/" }).then(async (result) => {
+                  if (result.error) toast.error("बाहेर पडता आले नाही. पुन्हा प्रयत्न करा.");
+                  else await router.invalidate();
+                });
+              }}
+            >
+              <LogOut className="size-4" />
+              <span>बाहेर पडा (लॉगआउट)</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
     </Sidebar>
   );
 }

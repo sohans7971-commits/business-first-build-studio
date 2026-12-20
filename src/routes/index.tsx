@@ -63,7 +63,7 @@ function Index() {
           className="mt-6 flex flex-wrap items-center gap-2"
         />
         <p className="mt-4 text-sm text-muted-foreground">
-          फक्त शाळेने आमंत्रित केलेले कर्मचारी प्रवेश करू शकतात.
+          ई-मेल व पासवर्ड वापरून प्रवेश करा. फक्त शाळेने खाते दिलेले कर्मचारी प्रवेश करू शकतात.
         </p>
       </div>
     </main>

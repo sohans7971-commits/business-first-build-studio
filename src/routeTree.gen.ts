@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthenticatedBonafideRouteImport } from './routes/_authenticated/bonafide'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedGrExtractRouteImport } from './routes/_authenticated/gr-extract'
 import { Route as AuthenticatedLeavingCertificateRouteImport } from './routes/_authenticated/leaving-certificate'
 import { Route as AuthenticatedRegisterRouteImport } from './routes/_authenticated/register'
 import { Route as VerifyTokenRouteImport } from './routes/verify.$token'
@@ -35,6 +36,11 @@ const AuthenticatedBonafideRoute = AuthenticatedBonafideRouteImport.update({
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedGrExtractRoute = AuthenticatedGrExtractRouteImport.update({
+  id: '/gr-extract',
+  path: '/gr-extract',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedLeavingCertificateRoute =
@@ -63,6 +69,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/bonafide': typeof AuthenticatedBonafideRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/gr-extract': typeof AuthenticatedGrExtractRoute
   '/leaving-certificate': typeof AuthenticatedLeavingCertificateRoute
   '/register': typeof AuthenticatedRegisterRoute
   '/verify/$token': typeof VerifyTokenRoute
@@ -72,6 +79,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/bonafide': typeof AuthenticatedBonafideRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/gr-extract': typeof AuthenticatedGrExtractRoute
   '/leaving-certificate': typeof AuthenticatedLeavingCertificateRoute
   '/register': typeof AuthenticatedRegisterRoute
   '/verify/$token': typeof VerifyTokenRoute
@@ -83,6 +91,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/_authenticated/bonafide': typeof AuthenticatedBonafideRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/gr-extract': typeof AuthenticatedGrExtractRoute
   '/_authenticated/leaving-certificate': typeof AuthenticatedLeavingCertificateRoute
   '/_authenticated/register': typeof AuthenticatedRegisterRoute
   '/verify/$token': typeof VerifyTokenRoute
@@ -94,6 +103,7 @@ export interface FileRouteTypes {
     | '/'
     | '/bonafide'
     | '/dashboard'
+    | '/gr-extract'
     | '/leaving-certificate'
     | '/register'
     | '/verify/$token'
@@ -103,6 +113,7 @@ export interface FileRouteTypes {
     | '/'
     | '/bonafide'
     | '/dashboard'
+    | '/gr-extract'
     | '/leaving-certificate'
     | '/register'
     | '/verify/$token'
@@ -113,6 +124,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/_authenticated/bonafide'
     | '/_authenticated/dashboard'
+    | '/_authenticated/gr-extract'
     | '/_authenticated/leaving-certificate'
     | '/_authenticated/register'
     | '/verify/$token'
@@ -156,6 +168,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/gr-extract': {
+      id: '/_authenticated/gr-extract'
+      path: '/gr-extract'
+      fullPath: '/gr-extract'
+      preLoaderRoute: typeof AuthenticatedGrExtractRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/leaving-certificate': {
       id: '/_authenticated/leaving-certificate'
       path: '/leaving-certificate'
@@ -190,6 +209,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteChildren {
   AuthenticatedBonafideRoute: typeof AuthenticatedBonafideRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedGrExtractRoute: typeof AuthenticatedGrExtractRoute
   AuthenticatedLeavingCertificateRoute: typeof AuthenticatedLeavingCertificateRoute
   AuthenticatedRegisterRoute: typeof AuthenticatedRegisterRoute
 }
@@ -197,6 +217,7 @@ interface AuthenticatedRouteChildren {
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedBonafideRoute: AuthenticatedBonafideRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedGrExtractRoute: AuthenticatedGrExtractRoute,
   AuthenticatedLeavingCertificateRoute: AuthenticatedLeavingCertificateRoute,
   AuthenticatedRegisterRoute: AuthenticatedRegisterRoute,
 }

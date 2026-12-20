@@ -19,7 +19,7 @@ function AuthenticatedLayout() {
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-3 border-b bg-card px-3">
             <SidebarTrigger aria-label="मेनू उघडा किंवा बंद करा" />
-            <AccountControls locale="mr" className="flex items-center gap-2" />
+            <AccountControls locale="mr" showSignOut={false} className="flex items-center gap-2" />
           </header>
           <main className="flex-1 p-4 md:p-6">
             <div className="mx-auto w-full max-w-6xl">

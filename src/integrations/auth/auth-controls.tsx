@@ -90,6 +90,8 @@ export function SignInButtons({
 type AccountControlsProps = {
   // The app's language, passed on to the hosted account page.
   locale: string;
+  // Leave Sign out to another place on the screen, such as the sidebar.
+  showSignOut?: boolean;
   className?: string;
 };
 
@@ -97,6 +99,7 @@ type AccountControlsProps = {
 // signed out.
 export function AccountControls({
   locale,
+  showSignOut = true,
   className = "flex flex-wrap items-center gap-2",
 }: AccountControlsProps): ReactElement | null {
   const { data: session } = lovable.auth.useSession();
@@ -121,15 +124,17 @@ export function AccountControls({
       >
         खाते
       </button>
-      <button
-        type="button"
-        className={`${buttonClass} hover:bg-accent`}
-        onClick={() => {
-          settle(lovable.auth.signOut({ callbackURL: "/" }));
-        }}
-      >
-        बाहेर पडा
-      </button>
+      {showSignOut && (
+        <button
+          type="button"
+          className={`${buttonClass} hover:bg-accent`}
+          onClick={() => {
+            settle(lovable.auth.signOut({ callbackURL: "/" }));
+          }}
+        >
+          बाहेर पडा
+        </button>
+      )}
       {error !== null && (
         <p role="alert" className="w-full text-sm text-destructive">
           {error}

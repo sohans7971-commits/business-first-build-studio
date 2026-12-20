@@ -179,6 +179,11 @@
   font-family: var(--font-sans);
   box-sizing: border-box;
 }
+.a4-sheet.a4-landscape {
+  width: 297mm;
+  min-height: 210mm;
+  page: gr-extract;
+}
 .print-root {
   display: none;
 }
@@ -202,5 +207,12 @@
     height: 296mm;
     overflow: hidden;
     print-color-adjust: exact;
+  }
+  @page gr-extract {
+    size: A4 landscape;
+    margin: 0;
+  }
+  .print-root .a4-sheet.a4-landscape {
+    height: 209mm;
   }
 }

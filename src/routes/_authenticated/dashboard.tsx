@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { ImageUp, LogOut, Trash2, Users, UserRound, UsersRound } from "lucide-react";
+import { ImageUp, KeyRound, LogOut, Trash2, Users, UserRound, UsersRound } from "lucide-react";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -84,6 +84,7 @@ function Dashboard() {
         ))}
       </div>
       <SchoolDetails school={school.data} failed={school.isError} />
+      <PasswordSettings />
     </div>
   );
 }
@@ -186,6 +187,38 @@ function SchoolDetails({ school, failed }: { school: SchoolInput | undefined; fa
             </Button>
           </div>
         </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function PasswordSettings() {
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg">लॉगिन पासवर्ड</CardTitle>
+        <CardDescription>
+          तुमच्या खात्याचा पासवर्ड येथून बदला. सुरक्षित खाते पान उघडेल; तेथे नवा पासवर्ड ठेवा.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            const result = lovable.auth.openAccount({ locale: "mr" });
+            setError(result.error ? "खाते पान उघडता आले नाही. ब्राउझरमध्ये पॉप-अप चालू करून पुन्हा प्रयत्न करा." : null);
+          }}
+        >
+          <KeyRound className="size-4" />
+          पासवर्ड बदला
+        </Button>
+        {error !== null && (
+          <p role="alert" className="mt-2 text-sm text-destructive">
+            {error}
+          </p>
+        )}
       </CardContent>
     </Card>
   );

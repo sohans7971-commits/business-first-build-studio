@@ -262,3 +262,121 @@ export function BonafideCertificate({
     </article>
   );
 }
+
+export type ExtractExtras = {
+  outwardNo: string;
+  issueDate: string;
+};
+
+/** Landscape A4 extract of one student's General Register entry. */
+export function GrExtract({
+  school,
+  student,
+  extras,
+}: {
+  school: SchoolInput;
+  student: StudentRow | null;
+  extras: ExtractExtras;
+}) {
+  const s = student;
+  const join = (parts: (string | false | null | undefined)[], separator: string): string =>
+    parts.filter(Boolean).join(separator);
+  const dob = formatDateMr(s?.dob ?? null);
+  const dobWords = s?.dob_words || dateInWords(s?.dob ?? null);
+  const columns: { label: string; width: string; value: string; ids?: boolean }[] = [
+    { label: "रजिस्टर क्रमांक", width: "11mm", value: s ? toMarathiDigits(s.gr_no) : "" },
+    { label: "स्टुडंट आयडी", width: "19mm", value: s?.student_id ?? "", ids: true },
+    { label: "अपार आयडी", width: "19mm", value: s?.apaar_id ?? "", ids: true },
+    { label: "आधार क्रमांक", width: "19mm", value: s?.aadhaar_no ?? "", ids: true },
+    { label: "विद्यार्थ्याचे पूर्ण नाव", width: "28mm", value: s?.full_name ?? "" },
+    { label: "आईचे नाव", width: "18mm", value: s?.mother_name ?? "" },
+    { label: "धर्म व जात", width: "16mm", value: join([s?.religion, s?.caste], " — ") },
+    { label: "जन्मस्थळ", width: "18mm", value: s?.birth_place ?? "" },
+    { label: "जन्मतारीख (अंकी व अक्षरी)", width: "23mm", value: join([dob, dobWords && `(${dobWords})`], " ") },
+    {
+      label: "पूर्वीची शाळा व इयत्ता",
+      width: "22mm",
+      value: join([s?.previous_school, s?.previous_class && `इयत्ता ${s.previous_class}`], ", "),
+    },
+    {
+      label: "प्रवेश दिनांक व इयत्ता",
+      width: "17mm",
+      value: join([formatDateMr(s?.admission_date ?? null), s?.admitted_class && `इयत्ता ${s.admitted_class}`], ", "),
+    },
+    {
+      label: "शाळा सोडल्याचा दिनांक व इयत्ता",
+      width: "17mm",
+      value: join([formatDateMr(s?.leaving_date ?? null), s?.leaving_class && `इयत्ता ${s.leaving_class}`], ", "),
+    },
+    { label: "शाळा सोडण्याचे कारण", width: "16mm", value: s?.leaving_reason ?? "" },
+    { label: "शेरा", width: "auto", value: s?.remarks ?? "" },
+  ];
+
+  return (
+    <article className="a4-sheet a4-landscape">
+      <div className="flex h-full min-h-[189mm] flex-col border-2 border-ink p-[5mm]">
+        <SchoolHeader school={school} verifyUrl={null} />
+        <div className="py-[2mm] text-center">
+          <h3 className="text-[15pt] font-bold underline underline-offset-4">जनरल रजिस्टरचा उतारा</h3>
+          <p className="text-[8.5pt]">(निर्गम उतारा — प्रवेश व निर्गम रजिस्टरमधील नोंद)</p>
+        </div>
+        <div className="flex justify-between text-[10pt]">
+          <p>जा. क्र. : {blank(extras.outwardNo)}</p>
+          <p>दिनांक : {blank(formatDateMr(extras.issueDate))}</p>
+        </div>
+        <table className="mt-[2mm] w-full table-fixed border-collapse text-[7.5pt] leading-snug" data-testid="extract-table">
+          <colgroup>
+            {columns.map((column) => (
+              <col key={column.label} style={{ width: column.width }} />
+            ))}
+          </colgroup>
+          <thead>
+            <tr>
+              {columns.map((column) => (
+                <th key={column.label} className="border border-ink px-[0.8mm] py-[1.2mm] align-middle font-semibold">
+                  {column.label}
+                </th>
+              ))}
+            </tr>
+            <tr>
+              {columns.map((column, index) => (
+                <td key={column.label} className="border border-ink py-[0.5mm] text-center text-[7pt]">
+                  {toMarathiDigits(index + 1)}
+                </td>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              {columns.map((column) => (
+                <td
+                  key={column.label}
+                  className={`h-[30mm] border border-ink px-[0.8mm] py-[1.5mm] text-center align-top font-medium ${column.ids ? "break-all" : "break-words"}`}
+                >
+                  {blank(column.value)}
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+        <p className="mt-[5mm] text-[11pt] font-semibold" data-testid="extract-certification">
+          वरील उतारा शाळेच्या मूळ जनरल रजिस्टरप्रमाणे खरा व बरोबर आहे.
+        </p>
+        <div className="mt-auto flex items-end justify-between gap-[10mm] pt-[4mm] text-[10.5pt]">
+          <div>
+            <p>ठिकाण : {blank(school.taluka || school.district)}</p>
+            <p>दिनांक : {blank(formatDateMr(extras.issueDate))}</p>
+          </div>
+          <div className="flex size-[26mm] items-center justify-center rounded-full border border-dashed border-ink/50 text-[8pt]">
+            शाळेचा शिक्का
+          </div>
+          <div className="w-[75mm] text-center">
+            <div className="h-[16mm]" />
+            <p className="border-t border-ink pt-1 font-semibold">मुख्याध्यापक स्वाक्षरी व शिक्का</p>
+            <p className="text-[9pt]">{blank(school.name)}</p>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
