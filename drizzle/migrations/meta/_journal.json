@@ -15,6 +15,13 @@
       "when": 1797786631333,
       "tag": "0001_add_trust_name_and_logo_to_school_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797787835681,
+      "tag": "0002_certificate_verification_and_student_photos",
+      "breakpoints": true
     }
   ]
 }

@@ -14,6 +14,57 @@ export type Database = {
   }
   public: {
     Tables: {
+      issued_certificates: {
+        Row: {
+          apaar_id: string
+          class_name: string
+          created_at: string
+          dob: string | null
+          full_name: string
+          gr_no: number
+          id: string
+          issue_date: string | null
+          kind: string
+          school_name: string
+          student_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          apaar_id?: string
+          class_name?: string
+          created_at?: string
+          dob?: string | null
+          full_name: string
+          gr_no: number
+          id?: string
+          issue_date?: string | null
+          kind: string
+          school_name?: string
+          student_id?: string | null
+        }
+        Update: {
+          apaar_id?: string
+          class_name?: string
+          created_at?: string
+          dob?: string | null
+          full_name?: string
+          gr_no?: number
+          id?: string
+          issue_date?: string | null
+          kind?: string
+          school_name?: string
+          student_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "issued_certificates_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       school_settings: {
         Row: {
           address: string
@@ -71,6 +122,7 @@ export type Database = {
           aadhaar_no: string
           admission_date: string | null
           admitted_class: string
+          apaar_id: string
           birth_place: string
           caste: string
           created_at: string
@@ -86,6 +138,7 @@ export type Database = {
           leaving_reason: string
           mother_name: string
           mother_tongue: string
+          photo_path: string
           previous_class: string
           previous_school: string
           religion: string
@@ -98,6 +151,7 @@ export type Database = {
           aadhaar_no?: string
           admission_date?: string | null
           admitted_class?: string
+          apaar_id?: string
           birth_place?: string
           caste?: string
           created_at?: string
@@ -113,6 +167,7 @@ export type Database = {
           leaving_reason?: string
           mother_name?: string
           mother_tongue?: string
+          photo_path?: string
           previous_class?: string
           previous_school?: string
           religion?: string
@@ -124,6 +179,7 @@ export type Database = {
           aadhaar_no?: string
           admission_date?: string | null
           admitted_class?: string
+          apaar_id?: string
           birth_place?: string
           caste?: string
           created_at?: string
@@ -139,6 +195,7 @@ export type Database = {
           leaving_reason?: string
           mother_name?: string
           mother_tongue?: string
+          photo_path?: string
           previous_class?: string
           previous_school?: string
           religion?: string
@@ -153,7 +210,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      verify_certificate: {
+        Args: { p_token: string }
+        Returns: {
+          apaar_id: string
+          class_name: string
+          dob: string
+          full_name: string
+          gr_no: number
+          issue_date: string
+          kind: string
+          school_name: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

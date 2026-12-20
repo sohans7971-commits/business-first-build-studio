@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import { createPortal } from "react-dom";
 
 import { dateInWords, formatDateMr, toMarathiDigits } from "@/lib/marathi";
@@ -23,7 +24,7 @@ function blank(value: string): string {
   return value.trim() === "" ? "—" : value;
 }
 
-function SchoolHeader({ school }: { school: SchoolInput }) {
+function SchoolHeader({ school, verifyUrl }: { school: SchoolInput; verifyUrl: string | null }) {
   const place = [school.address, school.taluka && `ता. ${school.taluka}`, school.district && `जि. ${school.district}`]
     .filter(Boolean)
     .join(", ");
@@ -51,7 +52,14 @@ function SchoolHeader({ school }: { school: SchoolInput }) {
           {place && <p className="text-[10pt] leading-snug">{place}</p>}
           {contact && <p className="text-[9pt] leading-snug">{contact}</p>}
         </div>
-        <div aria-hidden />
+        <div className="flex flex-col items-center" data-testid="verify-qr" data-verify-url={verifyUrl ?? ""}>
+          {verifyUrl && (
+            <>
+              <QRCodeSVG value={verifyUrl} level="M" className="size-[21mm]" title="पडताळणी QR कोड" />
+              <p className="mt-[0.5mm] text-center text-[6pt] leading-tight">पडताळणीसाठी स्कॅन करा</p>
+            </>
+          )}
+        </div>
       </div>
       <dl className="mt-[2mm] grid grid-cols-2 border-2 border-ink text-[9.5pt]">
         {details.map(([label, value], index) => (
@@ -83,10 +91,12 @@ export function LeavingCertificate({
   school,
   student,
   extras,
+  verifyUrl,
 }: {
   school: SchoolInput;
   student: StudentRow | null;
   extras: LeavingExtras;
+  verifyUrl: string | null;
 }) {
   const s = student;
   const classAndSince = [s?.leaving_class || s?.current_class, extras.studyingSince && `${extras.studyingSince} पासून`]
@@ -126,7 +136,7 @@ export function LeavingCertificate({
         <p className="text-right text-[11pt] font-semibold">
           {extras.copy === "original" ? "मूळ प्रत" : "दुय्यम प्रत"}
         </p>
-        <SchoolHeader school={school} />
+        <SchoolHeader school={school} verifyUrl={verifyUrl} />
         <div className="py-2 text-center">
           <h3 className="text-[16pt] font-bold underline underline-offset-4">शाळा सोडल्याचा दाखला</h3>
           <p className="text-[8.5pt]">(परिपत्रक क्र. संकीर्ण-२०१५ प्र.क्र. १६४ नुसार — उच्च प्राथमिक शाळा)</p>
@@ -182,10 +192,14 @@ export function BonafideCertificate({
   school,
   student,
   extras,
+  verifyUrl,
+  photoUrl,
 }: {
   school: SchoolInput;
   student: StudentRow | null;
   extras: BonafideExtras;
+  verifyUrl: string | null;
+  photoUrl: string | null;
 }) {
   const s = student;
   const female = s?.gender === "female";
@@ -198,7 +212,7 @@ export function BonafideCertificate({
   return (
     <article className="a4-sheet">
       <div className="flex h-full min-h-[276mm] flex-col border-2 border-ink p-[10mm]">
-        <SchoolHeader school={school} />
+        <SchoolHeader school={school} verifyUrl={verifyUrl} />
         <div className="mt-4 flex justify-between text-[11pt]">
           <p>जा. क्र. : {blank(extras.outwardNo)}</p>
           <p>दिनांक : {blank(formatDateMr(extras.issueDate))}</p>
@@ -206,7 +220,20 @@ export function BonafideCertificate({
         <h3 className="mt-[14mm] text-center text-[19pt] font-bold underline underline-offset-8">
           बोनाफाईड प्रमाणपत्र
         </h3>
-        <p className="mt-[14mm] text-justify text-[13pt] leading-[2.3]">
+        <div className="mt-[12mm] flow-root">
+          <div className="relative float-right mb-[17mm] ml-[8mm] h-[45mm] w-[35mm]" data-testid="bonafide-photo">
+            <div className="flex size-full items-center justify-center overflow-hidden border border-ink text-center text-[8.5pt]">
+              {photoUrl ? (
+                <img src={photoUrl} alt="विद्यार्थ्याचा फोटो" className="size-full object-cover" />
+              ) : (
+                "विद्यार्थ्याचा फोटो"
+              )}
+            </div>
+            <div className="absolute -bottom-[14mm] left-1/2 flex size-[28mm] -translate-x-1/2 items-end justify-center rounded-full border border-dashed border-ink/50 pb-[3mm] text-[7pt]">
+              मुख्याध्यापक शिक्का
+            </div>
+          </div>
+        <p className="text-justify text-[13pt] leading-[2.3]">
           प्रमाणित करण्यात येते की, कु. {field(s?.full_name ?? "")} (आईचे नाव : {field(s?.mother_name ?? "")}){" "}
           {pick("हा", "ही")} या {pick("शाळेचा नियमित विद्यार्थी", "शाळेची नियमित विद्यार्थिनी")} असून शैक्षणिक वर्ष{" "}
           {field(extras.academicYear)} मध्ये इयत्ता {field(extras.currentClass)} मध्ये शिकत आहे. शाळेच्या जनरल रजिस्टर
@@ -217,6 +244,7 @@ export function BonafideCertificate({
         <p className="mt-6 text-justify text-[13pt] leading-[2.3]">
           सदर प्रमाणपत्र {pick("त्याच्या", "तिच्या")} विनंतीवरून देण्यात येत आहे.
         </p>
+        </div>
         <div className="mt-auto flex items-end justify-between gap-[10mm] pt-[20mm] text-[12pt]">
           <div>
             <p>ठिकाण : {blank(school.taluka || school.district)}</p>

@@ -4,7 +4,7 @@ export const MAX_LOGO_CHARS = 300_000;
 
 export class LogoError extends Error {}
 
-function loadImage(file: File): Promise<HTMLImageElement> {
+export function loadImage(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();

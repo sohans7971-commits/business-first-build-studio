@@ -15,6 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { ChoiceSelect } from "@/components/choice-select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,7 +24,10 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { useStudentPhoto } from "@/hooks/use-student-photo";
 import { lovable } from "@/integrations/lovable-client";
+import { LogoError } from "@/lib/logo";
+import { fileToPassportPhoto } from "@/lib/photo";
 import { dateInWords, formatDateMr, toMarathiDigits } from "@/lib/marathi";
 import {
   DuplicateGrError,
@@ -34,12 +38,18 @@ import {
   importStudentsFromExcel,
   listStudents,
   saveStudent,
+  type PhotoChange,
 } from "@/lib/students-data";
 import {
+  CLASS_OPTIONS,
   FIELDS,
   GENDER_LABELS,
+  LEAVING_REASONS,
+  OTHER_REASON,
   emptyForm,
   formToInput,
+  otherReasonText,
+  reasonChoice,
   rowToForm,
   type FieldKey,
   type StudentForm,
@@ -47,7 +57,8 @@ import {
 } from "@/lib/students";
 
 const searchSchema = z.object({
-  q: z.string().optional(),
+  // A register number in the address arrives as a number.
+  q: z.coerce.string().optional().catch(undefined),
   page: z.number().default(1).catch(1),
 });
 
@@ -67,6 +78,8 @@ export const Route = createFileRoute("/_authenticated/register")({
   component: RegisterPage,
 });
 
+type PhotoDraft = { kind: "keep" } | { kind: "set"; blob: Blob; preview: string } | { kind: "remove" };
+
 function RegisterPage() {
   const { q = "", page } = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -79,6 +92,12 @@ function RegisterPage() {
   const [searchText, setSearchText] = useState(q);
   const [toDelete, setToDelete] = useState<StudentRow | null>(null);
   const [busy, setBusy] = useState<"export" | "import" | null>(null);
+  const [photo, setPhoto] = useState<PhotoDraft>({ kind: "keep" });
+  const [savedPhotoPath, setSavedPhotoPath] = useState("");
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const savedPhoto = useStudentPhoto(photo.kind === "keep" ? savedPhotoPath : "");
+  const photoPreview = photo.kind === "set" ? photo.preview : photo.kind === "keep" ? (savedPhoto.data ?? null) : null;
   const fileInput = useRef<HTMLInputElement>(null);
   const formTop = useRef<HTMLDivElement>(null);
 
@@ -97,11 +116,37 @@ function RegisterPage() {
     setForm(emptyForm());
     setEditingId(null);
     setFormError(null);
+    setPhoto({ kind: "keep" });
+    setSavedPhotoPath("");
+    setPhotoError(null);
+    if (photoInput.current) photoInput.current.value = "";
+  };
+
+  const choosePhoto = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      setPhoto({ kind: "set", ...(await fileToPassportPhoto(file)) });
+      setPhotoError(null);
+    } catch (error) {
+      event.target.value = "";
+      setPhotoError(error instanceof LogoError ? error.message : "फोटो तयार करता आला नाही.");
+    }
+  };
+
+  const clearPhoto = () => {
+    setPhoto(savedPhotoPath === "" ? { kind: "keep" } : { kind: "remove" });
+    setPhotoError(null);
+    if (photoInput.current) photoInput.current.value = "";
   };
 
   const save = useMutation({
-    mutationFn: (vars: { input: Parameters<typeof saveStudent>[0]; id: string | null }) =>
-      saveStudent(vars.input, vars.id),
+    mutationFn: (vars: {
+      input: Parameters<typeof saveStudent>[0];
+      id: string | null;
+      photo: PhotoChange;
+      oldPhotoPath: string;
+    }) => saveStudent(vars.input, vars.id, vars.photo, vars.oldPhotoPath),
     onSuccess: async (_data, vars) => {
       await refresh();
       toast.success(vars.id ? "नोंद दुरुस्त झाली." : "नवीन नोंद जतन झाली.");
@@ -114,9 +159,9 @@ function RegisterPage() {
 
   const remove = useMutation({
     mutationFn: deleteStudent,
-    onSuccess: async (_data, id) => {
+    onSuccess: async (_data, student) => {
       await refresh();
-      if (editingId === id) resetForm();
+      if (editingId === student.id) resetForm();
       toast.success("नोंद काढून टाकली.");
     },
     onError: () => toast.error("नोंद काढता आली नाही."),
@@ -141,13 +186,22 @@ function RegisterPage() {
       return;
     }
     setFormError(null);
-    save.mutate({ input: result.input, id: editingId });
+    save.mutate({
+      input: result.input,
+      id: editingId,
+      photo: photo.kind === "set" ? { kind: "set", blob: photo.blob } : { kind: photo.kind },
+      oldPhotoPath: savedPhotoPath,
+    });
   };
 
   const startEdit = (student: StudentRow) => {
     setForm(rowToForm(student));
     setEditingId(student.id);
     setFormError(null);
+    setPhoto({ kind: "keep" });
+    setSavedPhotoPath(student.photo_path);
+    setPhotoError(null);
+    if (photoInput.current) photoInput.current.value = "";
     formTop.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -251,6 +305,32 @@ function RegisterPage() {
                           ))}
                         </SelectContent>
                       </Select>
+                    ) : field.kind === "class" ? (
+                      <ChoiceSelect
+                        id={id}
+                        value={form[field.key]}
+                        options={CLASS_OPTIONS}
+                        onChange={(value) => setField(field.key, value)}
+                      />
+                    ) : field.kind === "reason" ? (
+                      <div className="space-y-2">
+                        <ChoiceSelect
+                          id={id}
+                          value={reasonChoice(form[field.key])}
+                          options={[...LEAVING_REASONS, OTHER_REASON]}
+                          onChange={(value) => setField(field.key, value)}
+                        />
+                        {reasonChoice(form[field.key]) === OTHER_REASON && (
+                          <Input
+                            aria-label="इतर कारण लिहा"
+                            placeholder="इतर कारण लिहा"
+                            value={otherReasonText(form[field.key])}
+                            onChange={(event) =>
+                              setField(field.key, event.target.value === "" ? OTHER_REASON : event.target.value)
+                            }
+                          />
+                        )}
+                      </div>
                     ) : field.kind === "long" ? (
                       <Textarea
                         id={id}
@@ -270,6 +350,41 @@ function RegisterPage() {
                   </div>
                 );
               })}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="student-photo">विद्यार्थ्याचा फोटो</Label>
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="flex h-[90px] w-[70px] shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted text-center text-xs text-muted-foreground">
+                  {photoPreview ? (
+                    <img src={photoPreview} alt="विद्यार्थ्याच्या फोटोचे पूर्वदृश्य" className="size-full object-cover" />
+                  ) : (
+                    "फोटो नाही"
+                  )}
+                </div>
+                <div className="min-w-0 space-y-2">
+                  <Input
+                    id="student-photo"
+                    ref={photoInput}
+                    type="file"
+                    accept="image/*"
+                    className="max-w-xs"
+                    onChange={(event) => void choosePhoto(event)}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    पासपोर्ट आकाराचा फोटो निवडा. हा फोटो बोनाफाईड प्रमाणपत्रावर येतो.
+                  </p>
+                  {photoPreview && (
+                    <Button type="button" variant="outline" size="sm" onClick={clearPhoto}>
+                      फोटो काढा
+                    </Button>
+                  )}
+                </div>
+              </div>
+              {photoError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {photoError}
+                </p>
+              )}
             </div>
             {formError && (
               <p role="alert" className="text-sm font-medium text-destructive">
@@ -414,7 +529,7 @@ function RegisterPage() {
             <AlertDialogCancel>रद्द करा</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
-                if (toDelete) remove.mutate(toDelete.id);
+                if (toDelete) remove.mutate(toDelete);
                 setToDelete(null);
               }}
             >

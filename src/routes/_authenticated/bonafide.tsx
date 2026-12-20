@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Printer } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { BonafideCertificate, PrintableSheet, type BonafideExtras } from "@/components/certificates";
 import { StudentPicker } from "@/components/student-picker";
@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useCertificate } from "@/hooks/use-certificate";
+import { useStudentPhoto } from "@/hooks/use-student-photo";
 import { lovable } from "@/integrations/lovable-client";
 import { academicYear, todayIso } from "@/lib/marathi";
 import { EMPTY_SCHOOL, getSchool } from "@/lib/students-data";
@@ -51,6 +53,27 @@ function BonafidePage() {
     setExtras((prev) => ({ ...prev, currentClass: picked.current_class }));
   };
 
+  const photo = useStudentPhoto(student?.photo_path ?? "");
+  const schoolName = school.data?.name ?? "";
+  const snapshot = useMemo(
+    () =>
+      student
+        ? {
+            kind: "bonafide",
+            student_id: student.id,
+            school_name: schoolName,
+            gr_no: student.gr_no,
+            full_name: student.full_name,
+            apaar_id: student.apaar_id,
+            dob: student.dob,
+            class_name: extras.currentClass.trim(),
+            issue_date: extras.issueDate === "" ? null : extras.issueDate,
+          }
+        : null,
+    [student, schoolName, extras.currentClass, extras.issueDate],
+  );
+  const certificate = useCertificate(snapshot);
+
   return (
     <div className="space-y-6">
       <div>
@@ -91,7 +114,7 @@ function BonafidePage() {
               शाळेची माहिती दाखवता आली नाही.
             </p>
           )}
-          <Button onClick={() => window.print()} disabled={!student}>
+          <Button onClick={() => void certificate.print()} disabled={!student || certificate.busy || photo.isLoading}>
             <Printer className="size-4" />
             छापा / PDF जतन करा
           </Button>
@@ -99,7 +122,10 @@ function BonafidePage() {
         </CardContent>
       </Card>
       <PrintableSheet>
-        <BonafideCertificate school={school.data ?? EMPTY_SCHOOL} student={student} extras={extras} />
+        <BonafideCertificate school={school.data ?? EMPTY_SCHOOL} student={student} extras={extras}
+          verifyUrl={certificate.verifyUrl}
+          photoUrl={photo.data ?? null}
+        />
       </PrintableSheet>
     </div>
   );

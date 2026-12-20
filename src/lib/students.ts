@@ -3,17 +3,53 @@ import type { Database } from "@/integrations/supabase/types";
 import { toAsciiDigits } from "./marathi";
 
 export type StudentRow = Database["public"]["Tables"]["students"]["Row"];
-export type StudentInput = Omit<StudentRow, "id" | "created_at" | "updated_at">;
+// The photo is saved separately, so an Excel import never touches it.
+export type StudentInput = Omit<StudentRow, "id" | "created_at" | "updated_at" | "photo_path">;
 export type FieldKey = keyof StudentInput;
 export type StudentForm = Record<FieldKey, string>;
 export type SchoolRow = Database["public"]["Tables"]["school_settings"]["Row"];
 
-type FieldKind = "text" | "number" | "date" | "gender" | "long";
+type FieldKind = "text" | "number" | "date" | "gender" | "long" | "class" | "reason";
+
+export const CLASS_OPTIONS = ["१ ली", "२ री", "३ री", "४ थी", "५ वी", "६ वी", "७ वी", "८ वी"];
+export const PROGRESS_OPTIONS = ["उत्तम", "चांगली", "समाधानकारक"];
+export const CONDUCT_OPTIONS = ["उत्तम", "चांगली"];
+export const LEAVING_REASONS = ["पुढील शिक्षणासाठी", "पालकांची बदली झाल्यामुळे"];
+export const OTHER_REASON = "इतर कारण";
+
+/** Which dropdown entry a stored leaving reason belongs to; anything hand-written counts as "other". */
+export function reasonChoice(value: string): string {
+  const text = value.trim();
+  if (text === "") return "";
+  return LEAVING_REASONS.includes(text) ? text : OTHER_REASON;
+}
+
+/** The hand-written part of an "other" leaving reason. */
+export function otherReasonText(value: string): string {
+  return reasonChoice(value) === OTHER_REASON && value.trim() !== OTHER_REASON ? value : "";
+}
+
+/** Turns a class written as 5, ५ or ५ वी into the dropdown entry; other text is kept as it is. */
+export function normalizeClass(value: string): string {
+  const match = /^([1-8])\s*(ली|री|थी|वी)?$/.exec(toAsciiDigits(value).trim());
+  const digit = match?.[1];
+  return digit ? (CLASS_OPTIONS[Number(digit) - 1] ?? value.trim()) : value.trim();
+}
+
+/** The address a certificate's QR code opens. */
+export function verifyLink(origin: string, token: string): string {
+  return `${origin.replace(/\/+$/, "")}/verify/${token}`;
+}
+
+export function isCertificateToken(token: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token);
+}
 
 export const FIELDS: { key: FieldKey; label: string; kind: FieldKind }[] = [
   { key: "gr_no", label: "रजिस्टर क्रमांक", kind: "number" },
   { key: "student_id", label: "स्टुडंट आयडी", kind: "text" },
   { key: "aadhaar_no", label: "आधार क्रमांक", kind: "text" },
+  { key: "apaar_id", label: "अपार आयडी (APAAR ID)", kind: "text" },
   { key: "full_name", label: "विद्यार्थ्याचे पूर्ण नाव", kind: "text" },
   { key: "mother_name", label: "आईचे नाव", kind: "text" },
   { key: "gender", label: "लिंग", kind: "gender" },
@@ -24,13 +60,13 @@ export const FIELDS: { key: FieldKey; label: string; kind: FieldKind }[] = [
   { key: "dob", label: "जन्मतारीख (अंकी)", kind: "date" },
   { key: "dob_words", label: "जन्मतारीख (अक्षरी)", kind: "text" },
   { key: "previous_school", label: "पूर्वीची शाळा", kind: "text" },
-  { key: "previous_class", label: "पूर्वीची इयत्ता", kind: "text" },
+  { key: "previous_class", label: "पूर्वीची इयत्ता", kind: "class" },
   { key: "admission_date", label: "प्रवेश दिनांक", kind: "date" },
-  { key: "admitted_class", label: "प्रवेश घेतलेली इयत्ता", kind: "text" },
-  { key: "current_class", label: "सध्याची इयत्ता", kind: "text" },
+  { key: "admitted_class", label: "प्रवेश घेतलेली इयत्ता", kind: "class" },
+  { key: "current_class", label: "सध्याची इयत्ता", kind: "class" },
   { key: "leaving_date", label: "शाळा सोडल्याचा दिनांक", kind: "date" },
-  { key: "leaving_class", label: "सोडतानाची इयत्ता", kind: "text" },
-  { key: "leaving_reason", label: "शाळा सोडण्याचे कारण", kind: "long" },
+  { key: "leaving_class", label: "सोडतानाची इयत्ता", kind: "class" },
+  { key: "leaving_reason", label: "शाळा सोडण्याचे कारण", kind: "reason" },
   { key: "remarks", label: "शेरा", kind: "long" },
 ];
 
@@ -72,6 +108,10 @@ export function formToInput(form: StudentForm): FormResult {
   if (aadhaar !== "" && !/^\d{12}$/.test(aadhaar)) {
     return { ok: false, error: "आधार क्रमांक १२ अंकी असावा." };
   }
+  const apaar = toAsciiDigits(form.apaar_id).replace(/\s+/g, "");
+  if (apaar !== "" && !/^\d{12}$/.test(apaar)) {
+    return { ok: false, error: "अपार आयडी १२ अंकी असावा." };
+  }
   const gender = form.gender in GENDER_LABELS ? form.gender : "male";
   const text = (key: FieldKey): string => form[key].trim();
   const date = (key: FieldKey): string | null => (form[key].trim() === "" ? null : form[key].trim());
@@ -81,6 +121,7 @@ export function formToInput(form: StudentForm): FormResult {
       gr_no: Number(grText),
       student_id: text("student_id"),
       aadhaar_no: aadhaar,
+      apaar_id: apaar,
       full_name: text("full_name"),
       mother_name: text("mother_name"),
       gender,
@@ -182,6 +223,7 @@ export function parseSheetRows(rows: unknown[][]): ImportResult {
       const value = cell(field.key);
       if (DATE_KEYS.includes(field.key)) form[field.key] = cellToIsoDate(value) ?? "";
       else if (field.key === "gender") form[field.key] = cellToGender(value);
+      else if (field.kind === "class") form[field.key] = normalizeClass(String(value ?? ""));
       else form[field.key] = value === null || value === undefined ? "" : String(value).trim();
     }
     const result = formToInput(form);

@@ -1,5 +1,6 @@
 // Reads and writes run in the browser as the signed-in staff member.
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 
 import {
   cleanSearchTerm,
@@ -58,18 +59,71 @@ export async function getSummary(): Promise<Summary> {
 
 export class DuplicateGrError extends Error {}
 
-export async function saveStudent(input: StudentInput, id: string | null): Promise<void> {
+const PHOTO_BUCKET = "student-photos";
+
+export type PhotoChange = { kind: "keep" } | { kind: "set"; blob: Blob } | { kind: "remove" };
+
+export async function saveStudent(
+  input: StudentInput,
+  id: string | null,
+  photo: PhotoChange = { kind: "keep" },
+  oldPhotoPath = "",
+): Promise<void> {
+  const photos = supabase.storage.from(PHOTO_BUCKET);
+  let newPath = "";
+  if (photo.kind === "set") {
+    newPath = `${crypto.randomUUID()}.jpg`;
+    const uploaded = await photos.upload(newPath, photo.blob, { contentType: "image/jpeg" });
+    if (uploaded.error) throw new Error(uploaded.error.message);
+  }
+  const payload = photo.kind === "keep" ? input : { ...input, photo_path: newPath };
   const { error } = id
-    ? await supabase.from("students").update(input).eq("id", id)
-    : await supabase.from("students").insert(input);
-  if (!error) return;
-  if (error.code === "23505") throw new DuplicateGrError("हा रजिस्टर क्रमांक आधीच नोंदलेला आहे.");
-  throw new Error(error.message);
+    ? await supabase.from("students").update(payload).eq("id", id)
+    : await supabase.from("students").insert(payload);
+  if (error) {
+    if (newPath !== "") await photos.remove([newPath]);
+    if (error.code === "23505") throw new DuplicateGrError("हा रजिस्टर क्रमांक आधीच नोंदलेला आहे.");
+    throw new Error(error.message);
+  }
+  if (photo.kind !== "keep" && oldPhotoPath !== "") await photos.remove([oldPhotoPath]);
 }
 
-export async function deleteStudent(id: string): Promise<void> {
-  const { error } = await supabase.from("students").delete().eq("id", id);
+export async function deleteStudent(student: Pick<StudentRow, "id" | "photo_path">): Promise<void> {
+  const { error } = await supabase.from("students").delete().eq("id", student.id);
   if (error) throw new Error(error.message);
+  if (student.photo_path !== "") await supabase.storage.from(PHOTO_BUCKET).remove([student.photo_path]);
+}
+
+/** Loads a saved student photo as an image the page and the printed sheet can both show. */
+export async function getStudentPhoto(path: string): Promise<string> {
+  const { data, error } = await supabase.storage.from(PHOTO_BUCKET).download(path);
+  if (error) throw new Error(error.message);
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("photo read failed"));
+    reader.readAsDataURL(data);
+  });
+}
+
+export type CertificateRecord = Omit<
+  Database["public"]["Tables"]["issued_certificates"]["Row"],
+  "id" | "created_at"
+>;
+
+/** Keeps the details printed on a certificate so its QR code can be checked later. */
+export async function issueCertificate(id: string, record: CertificateRecord): Promise<void> {
+  const { error } = await supabase.from("issued_certificates").insert({ id, ...record });
+  if (error && error.code !== "23505") throw new Error(error.message);
+}
+
+export type VerifiedCertificate = Omit<CertificateRecord, "student_id">;
+
+/** Open to everyone: looks up one certificate by the secret code in its QR code. */
+export async function verifyCertificate(token: string): Promise<VerifiedCertificate | null> {
+  const { data, error } = await supabase.rpc("verify_certificate", { p_token: token });
+  if (error) throw new Error(error.message);
+  return data[0] ?? null;
 }
 
 async function allStudents(): Promise<StudentRow[]> {

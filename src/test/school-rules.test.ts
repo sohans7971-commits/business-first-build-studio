@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
 
 import { academicYear, dateInWords, formatDateMr } from "@/lib/marathi";
-import { emptyForm, formToInput, parseSheetRows, rowToForm, toSheetRows, type StudentRow } from "@/lib/students";
+import {
+  OTHER_REASON,
+  emptyForm,
+  formToInput,
+  isCertificateToken,
+  normalizeClass,
+  otherReasonText,
+  parseSheetRows,
+  reasonChoice,
+  rowToForm,
+  toSheetRows,
+  verifyLink,
+  type StudentRow,
+} from "@/lib/students";
 
 describe("date of birth in figures and words", () => {
   it("writes the date in Marathi figures", () => {
@@ -30,6 +43,34 @@ describe("student record rules", () => {
     expect(formToInput({ ...form, aadhaar_no: "1234" }).ok).toBe(false);
     expect(formToInput({ ...form, aadhaar_no: "1234 5678 9012" }).ok).toBe(true);
   });
+  it("needs a 12 digit APAAR ID when given", () => {
+    const form = { ...emptyForm(), gr_no: "12", full_name: "राहुल सुरेश पाटील" };
+    expect(formToInput({ ...form, apaar_id: "12345" }).ok).toBe(false);
+    expect(formToInput({ ...form, apaar_id: "१२३४ ५६७८ ९०१२" }).ok).toBe(true);
+  });
+  it("keeps a hand-written leaving reason under 'other'", () => {
+    expect(reasonChoice("")).toBe("");
+    expect(reasonChoice("पुढील शिक्षणासाठी")).toBe("पुढील शिक्षणासाठी");
+    expect(reasonChoice("पालकांची बदली झाल्यामुळे")).toBe("पालकांची बदली झाल्यामुळे");
+    expect(reasonChoice("आजारपणामुळे")).toBe(OTHER_REASON);
+    expect(otherReasonText("आजारपणामुळे")).toBe("आजारपणामुळे");
+    expect(otherReasonText(OTHER_REASON)).toBe("");
+  });
+  it("reads classes 1 to 8 from Excel into the dropdown entries", () => {
+    expect(normalizeClass("5")).toBe("५ वी");
+    expect(normalizeClass("१")).toBe("१ ली");
+    expect(normalizeClass("४ थी")).toBe("४ थी");
+    expect(normalizeClass("बालवाडी")).toBe("बालवाडी");
+  });
+});
+
+describe("certificate QR code", () => {
+  it("opens the check page for that certificate", () => {
+    const token = "3f2b6c1e-8a4d-4e7b-9c21-5d6f7a8b9c0d";
+    expect(verifyLink("https://school.example/", token)).toBe(`https://school.example/verify/${token}`);
+    expect(isCertificateToken(token)).toBe(true);
+    expect(isCertificateToken("abc")).toBe(false);
+  });
 });
 
 describe("Excel backup", () => {
@@ -45,7 +86,7 @@ describe("Excel backup", () => {
     };
     const saved = formToInput(form);
     if (!saved.ok) throw new Error(saved.error);
-    const row: StudentRow = { ...saved.input, id: "x", created_at: "", updated_at: "" };
+    const row: StudentRow = { ...saved.input, id: "x", created_at: "", updated_at: "", photo_path: "" };
     const result = parseSheetRows(toSheetRows([row]));
     expect(result.skippedRows).toEqual([]);
     expect(result.records).toEqual([saved.input]);
