@@ -34,7 +34,7 @@ const TEXT_FIELDS: { key: Exclude<keyof LeavingExtras, "copy" | "issueDate">; la
   { key: "serialNo", label: "दाखल्याचा अनुक्रमांक" },
   { key: "nationality", label: "राष्ट्रीयत्व" },
   { key: "subCaste", label: "पोटजात" },
-  { key: "progress", label: "शैक्षणिक प्रगती" },
+  { key: "progress", label: "प्रगती" },
   { key: "conduct", label: "वर्तणूक" },
   { key: "studyingSince", label: "या इयत्तेत केव्हापासून (अंकी व अक्षरी)" },
 ];

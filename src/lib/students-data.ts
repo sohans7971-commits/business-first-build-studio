@@ -126,6 +126,8 @@ export function downloadBlob(blob: Blob, filename: string): void {
 export type SchoolInput = Omit<SchoolRow, "id" | "updated_at">;
 
 export const EMPTY_SCHOOL: SchoolInput = {
+  trust_name: "",
+  logo_data: "",
   name: "",
   address: "",
   taluka: "",

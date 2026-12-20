@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { LogOut, Users, UserRound, UsersRound } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { ImageUp, LogOut, Trash2, Users, UserRound, UsersRound } from "lucide-react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { lovable } from "@/integrations/lovable-client";
+import { fileToLogoData, LogoError } from "@/lib/logo";
 import { toMarathiDigits } from "@/lib/marathi";
 import { EMPTY_SCHOOL, getSchool, getSummary, saveSchool, type SchoolInput } from "@/lib/students-data";
 
@@ -27,14 +28,15 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   component: Dashboard,
 });
 
-const SCHOOL_FIELDS: { key: keyof SchoolInput; label: string; wide?: boolean }[] = [
+const SCHOOL_FIELDS: { key: Exclude<keyof SchoolInput, "logo_data">; label: string; wide?: boolean }[] = [
+  { key: "trust_name", label: "संस्थेचे / ट्रस्टचे नाव", wide: true },
   { key: "name", label: "शाळेचे नाव", wide: true },
   { key: "address", label: "पत्ता", wide: true },
   { key: "taluka", label: "तालुका" },
   { key: "district", label: "जिल्हा" },
   { key: "udise_no", label: "यु-डायस क्रमांक" },
   { key: "recognition_no", label: "शाळा मान्यता क्रमांक" },
-  { key: "board", label: "बोर्ड" },
+  { key: "board", label: "बोर्ड / परिषद" },
   { key: "medium", label: "माध्यम" },
   { key: "phone", label: "दूरध्वनी" },
   { key: "email", label: "ई-मेल" },
@@ -102,6 +104,19 @@ function SchoolDetails({ school, failed }: { school: SchoolInput | undefined; fa
     onError: () => toast.error("माहिती जतन करता आली नाही."),
   });
 
+  const pickLogo = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      const logo = await fileToLogoData(file);
+      setForm((prev) => ({ ...prev, logo_data: logo }));
+      toast.info("लोगो निवडला. कायम ठेवण्यासाठी माहिती जतन करा.");
+    } catch (error) {
+      toast.error(error instanceof LogoError ? error.message : "लोगो निवडता आला नाही.");
+    }
+  };
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
     save.mutate(form);
@@ -120,6 +135,41 @@ function SchoolDetails({ school, failed }: { school: SchoolInput | undefined; fa
           </p>
         )}
         <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-1.5 md:col-span-2">
+            <Label htmlFor="school-logo">शाळेचा लोगो</Label>
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-paper">
+                {form.logo_data ? (
+                  <img src={form.logo_data} alt="शाळेचा लोगो" className="size-full object-contain" />
+                ) : (
+                  <ImageUp className="size-7 text-muted-foreground" aria-hidden />
+                )}
+              </div>
+              <div className="min-w-0 space-y-2">
+                <Input
+                  id="school-logo"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={pickLogo}
+                  className="max-w-xs"
+                />
+                <p className="text-xs text-muted-foreground">
+                  PNG किंवा JPG चित्र. लोगो दाखल्याच्या वरच्या डाव्या बाजूला छापला जातो.
+                </p>
+                {form.logo_data && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setForm((prev) => ({ ...prev, logo_data: "" }))}
+                  >
+                    <Trash2 className="size-4" />
+                    लोगो काढा
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
           {SCHOOL_FIELDS.map((field) => (
             <div key={field.key} className={`space-y-1.5 ${field.wide ? "md:col-span-2" : ""}`}>
               <Label htmlFor={`school-${field.key}`}>{field.label}</Label>

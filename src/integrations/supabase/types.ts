@@ -21,11 +21,13 @@ export type Database = {
           district: string
           email: string
           id: number
+          logo_data: string
           medium: string
           name: string
           phone: string
           recognition_no: string
           taluka: string
+          trust_name: string
           udise_no: string
           updated_at: string
         }
@@ -36,11 +38,13 @@ export type Database = {
           district?: string
           email?: string
           id?: number
+          logo_data?: string
           medium?: string
           name?: string
           phone?: string
           recognition_no?: string
           taluka?: string
+          trust_name?: string
           udise_no?: string
           updated_at?: string
         }
@@ -50,11 +54,13 @@ export type Database = {
           district?: string
           email?: string
           id?: number
+          logo_data?: string
           medium?: string
           name?: string
           phone?: string
           recognition_no?: string
           taluka?: string
+          trust_name?: string
           udise_no?: string
           updated_at?: string
         }
