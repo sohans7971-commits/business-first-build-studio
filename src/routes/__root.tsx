@@ -12,6 +12,10 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { AuthSessionProvider } from "@lovable.dev/lovable-auth-js";
+import { Toaster } from "@/components/ui/sonner";
+import { loadSession } from "@/integrations/auth/session";
+import { lovable } from "@/integrations/lovable-client";
 
 function NotFoundComponent() {
   return (
@@ -81,16 +85,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
+      { title: "शाळा व्यवस्थापन" },
+      { name: "description", content: "महाराष्ट्रातील शाळांसाठी जनरल रजिस्टर, शाळा सोडल्याचा दाखला व बोनाफाईड प्रमाणपत्र." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { property: "og:title", content: "शाळा व्यवस्थापन" },
+      { property: "og:description", content: "महाराष्ट्रातील शाळांसाठी जनरल रजिस्टर, शाळा सोडल्याचा दाखला व बोनाफाईड प्रमाणपत्र." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap",
+      },
       {
         rel: "stylesheet",
         href: appCss,
@@ -98,6 +108,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
+  headers: () => ({ "Cache-Control": "private, no-store" }),
+  beforeLoad: async () => ({ session: await loadSession() }),
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -106,7 +118,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="mr">
       <head>
         <HeadContent />
       </head>
@@ -119,12 +131,15 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
+  const { queryClient, session } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <AuthSessionProvider client={lovable.auth} session={session}>
+        <Outlet />
+        <Toaster richColors position="top-center" />
+      </AuthSessionProvider>
     </QueryClientProvider>
   );
 }

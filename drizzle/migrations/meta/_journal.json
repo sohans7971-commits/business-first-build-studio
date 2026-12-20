@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797785157314,
+      "tag": "0000_create_students_and_school_settings",
+      "breakpoints": true
+    }
+  ]
+}

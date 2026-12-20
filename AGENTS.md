@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Student and school data is read and written in the browser through the generated Cloud client with row-level security (signed-in staff only); queries run only once a session exists. Why: no privileged work is needed, and it keeps data access in one place (`src/lib/students-data.ts`).
+- Pure record rules (validation, Excel row mapping, Marathi dates) live in `src/lib/students.ts` and `src/lib/marathi.ts` and are covered by `src/test/school-rules.test.ts`. Why: they must stay testable without a database.
+- Certificates print through `PrintableSheet`, which portals a copy into `.print-root`; print CSS hides everything else. Why: the sidebar layout must never reach the printed A4 page.
