@@ -114,7 +114,10 @@ function BonafidePage() {
               शाळेची माहिती दाखवता आली नाही.
             </p>
           )}
-          <Button onClick={() => void certificate.print()} disabled={!student || certificate.busy || photo.isLoading}>
+          <Button
+            onClick={() => void certificate.print()}
+            disabled={!student || certificate.busy || photo.isLoading || school.isLoading}
+          >
             <Printer className="size-4" />
             छापा / PDF जतन करा
           </Button>

@@ -123,7 +123,7 @@ export type VerifiedCertificate = Omit<CertificateRecord, "student_id">;
 export async function verifyCertificate(token: string): Promise<VerifiedCertificate | null> {
   const { data, error } = await supabase.rpc("verify_certificate", { p_token: token });
   if (error) throw new Error(error.message);
-  return data[0] ?? null;
+  return data?.[0] ?? null;
 }
 
 async function allStudents(): Promise<StudentRow[]> {

@@ -105,7 +105,6 @@ export type LeavingExtras = {
 };
 
 export function LeavingCertificate({
-  school,
   verifyUrl,
   ...record
 }: {
@@ -212,7 +211,6 @@ export type BonafideExtras = {
 };
 
 export function BonafideCertificate({
-  school,
   verifyUrl,
   photoUrl,
   ...record
@@ -294,10 +292,7 @@ export type ExtractExtras = {
 };
 
 /** Landscape A4 extract of one student's General Register entry. */
-export function GrExtract({
-  school,
-  ...record
-}: {
+export function GrExtract(record: {
   school: SchoolInput;
   student: StudentRow | null;
   extras: ExtractExtras;

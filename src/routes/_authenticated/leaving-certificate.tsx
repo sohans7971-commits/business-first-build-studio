@@ -145,7 +145,10 @@ function LeavingCertificatePage() {
               शाळेची माहिती दाखवता आली नाही.
             </p>
           )}
-          <Button onClick={() => void certificate.print()} disabled={!student || certificate.busy}>
+          <Button
+            onClick={() => void certificate.print()}
+            disabled={!student || certificate.busy || school.isLoading}
+          >
             <Printer className="size-4" />
             छापा / PDF जतन करा
           </Button>
