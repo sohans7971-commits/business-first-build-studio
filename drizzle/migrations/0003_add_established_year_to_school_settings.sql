@@ -1,0 +1,1 @@
+ALTER TABLE public.school_settings ADD COLUMN established_year text NOT NULL DEFAULT '1954' CHECK (char_length(established_year) <= 20);

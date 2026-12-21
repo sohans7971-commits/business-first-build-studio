@@ -8,9 +8,9 @@ import { ChoiceSelect } from "@/components/choice-select";
 import { StudentPicker } from "@/components/student-picker";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useCertificate } from "@/hooks/use-certificate";
 import { lovable } from "@/integrations/lovable-client";
 import { todayIso } from "@/lib/marathi";
@@ -91,24 +91,15 @@ function LeavingCertificatePage() {
               onPick={setStudent}
             />
           </div>
-          <div className="space-y-2">
-            <Label>प्रत</Label>
-            <RadioGroup
-              value={extras.copy}
-              onValueChange={(value) =>
-                setExtras((prev) => ({ ...prev, copy: value === "duplicate" ? "duplicate" : "original" }))
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="copy-duplicate"
+              checked={extras.copy === "duplicate"}
+              onCheckedChange={(checked) =>
+                setExtras((prev) => ({ ...prev, copy: checked === true ? "duplicate" : "original" }))
               }
-              className="flex flex-wrap gap-6"
-            >
-              <div className="flex items-center gap-2">
-                <RadioGroupItem value="original" id="copy-original" />
-                <Label htmlFor="copy-original">मूळ प्रत</Label>
-              </div>
-              <div className="flex items-center gap-2">
-                <RadioGroupItem value="duplicate" id="copy-duplicate" />
-                <Label htmlFor="copy-duplicate">दुय्यम प्रत</Label>
-              </div>
-            </RadioGroup>
+            />
+            <Label htmlFor="copy-duplicate">दुय्यम प्रत (Duplicate Copy)</Label>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {TEXT_FIELDS.map((field) => (

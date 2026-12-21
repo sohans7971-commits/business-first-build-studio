@@ -28,13 +28,14 @@ import { useStudentPhoto } from "@/hooks/use-student-photo";
 import { lovable } from "@/integrations/lovable-client";
 import { LogoError } from "@/lib/logo";
 import { fileToPassportPhoto } from "@/lib/photo";
-import { dateInWords, formatDateMr, toMarathiDigits } from "@/lib/marathi";
+import { dateInWords, formatDate, toEnglishDigits } from "@/lib/marathi";
 import {
   DuplicateGrError,
   PAGE_SIZE,
   deleteStudent,
   downloadBlob,
   exportStudentsToExcel,
+  ImportSaveError,
   importStudentsFromExcel,
   listStudents,
   saveStudent,
@@ -220,7 +221,7 @@ function RegisterPage() {
     try {
       const { blob, count } = await exportStudentsToExcel();
       downloadBlob(blob, "general-register.xlsx");
-      toast.success(`${toMarathiDigits(count)} नोंदी एक्सेलमध्ये उतरवल्या.`);
+      toast.success(`${count} नोंदी एक्सेलमध्ये उतरवल्या.`);
     } catch {
       toast.error("एक्सेल फाईल तयार करता आली नाही.");
     } finally {
@@ -240,13 +241,23 @@ function RegisterPage() {
         return;
       }
       await refresh();
+      const rowList = (rows: number[]): string => `ओळ क्र. ${rows.slice(0, 10).join(", ")}${rows.length > 10 ? " …" : ""}`;
       const skipped =
         result.skippedRows.length > 0
-          ? ` ${toMarathiDigits(result.skippedRows.length)} ओळी वगळल्या (ओळ क्र. ${toMarathiDigits(result.skippedRows.slice(0, 10).join(", "))}).`
+          ? ` ${result.skippedRows.length} ओळी वगळल्या, कारण रजिस्टर क्रमांक किंवा नाव नाही (${rowList(result.skippedRows)}).`
           : "";
-      toast.success(`${toMarathiDigits(result.records.length)} नोंदी एक्सेलमधून घेतल्या.${skipped}`);
-    } catch {
-      toast.error("एक्सेल फाईल वाचता आली नाही. .xlsx फाईल निवडा.");
+      const blanked =
+        result.checkRows.length > 0
+          ? ` ${result.checkRows.length} ओळींतील न वाचता आलेला आयडी किंवा तारीख रिकामी ठेवली (${rowList(result.checkRows)}).`
+          : "";
+      toast.success(`${result.saved} नोंदी एक्सेलमधून घेतल्या.${skipped}${blanked}`, { duration: 15_000 });
+    } catch (error) {
+      if (error instanceof ImportSaveError) {
+        await refresh();
+        toast.error(`सर्व नोंदी जतन करता आल्या नाहीत. ${error.saved} नोंदी जतन झाल्या. पुन्हा प्रयत्न करा.`);
+      } else {
+        toast.error("एक्सेल फाईल वाचता आली नाही. .xlsx फाईल निवडा.");
+      }
     } finally {
       setBusy(null);
     }
@@ -442,12 +453,12 @@ function RegisterPage() {
               <TableBody>
                 {list.data?.rows.map((student) => (
                   <TableRow key={student.id}>
-                    <TableCell className="font-medium tabular-nums">{toMarathiDigits(student.gr_no)}</TableCell>
+                    <TableCell className="font-medium tabular-nums">{student.gr_no}</TableCell>
                     <TableCell className="min-w-48">{student.full_name}</TableCell>
                     <TableCell>{student.mother_name}</TableCell>
-                    <TableCell className="whitespace-nowrap">{formatDateMr(student.dob)}</TableCell>
-                    <TableCell className="whitespace-nowrap">{formatDateMr(student.admission_date)}</TableCell>
-                    <TableCell>{student.leaving_date ? student.leaving_class : student.current_class}</TableCell>
+                    <TableCell className="whitespace-nowrap">{formatDate(student.dob)}</TableCell>
+                    <TableCell className="whitespace-nowrap">{formatDate(student.admission_date)}</TableCell>
+                    <TableCell>{toEnglishDigits(student.leaving_date ? student.leaving_class : student.current_class)}</TableCell>
                     <TableCell>
                       {student.leaving_date ? (
                         <Badge variant="outline">शाळा सोडली</Badge>
@@ -495,13 +506,13 @@ function RegisterPage() {
             </Table>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
-            <p>एकूण नोंदी : {toMarathiDigits(total)}</p>
+            <p>एकूण नोंदी : {total}</p>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => goToPage(currentPage - 1)}>
                 मागील
               </Button>
               <span>
-                पान {toMarathiDigits(currentPage)} / {toMarathiDigits(pageCount)}
+                पान {currentPage} / {pageCount}
               </span>
               <Button
                 variant="outline"
@@ -521,7 +532,7 @@ function RegisterPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>ही नोंद काढायची आहे का?</AlertDialogTitle>
             <AlertDialogDescription>
-              {toDelete ? `रजि. क्र. ${toMarathiDigits(toDelete.gr_no)} — ${toDelete.full_name}. ` : ""}
+              {toDelete ? `रजि. क्र. ${toDelete.gr_no} — ${toDelete.full_name}. ` : ""}
               काढलेली नोंद परत मिळणार नाही.
             </AlertDialogDescription>
           </AlertDialogHeader>

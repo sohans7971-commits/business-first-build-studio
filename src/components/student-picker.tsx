@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { lovable } from "@/integrations/lovable-client";
-import { toMarathiDigits } from "@/lib/marathi";
 import { findStudents } from "@/lib/students-data";
 import type { StudentRow } from "@/lib/students";
 
@@ -69,7 +68,7 @@ export function StudentPicker({ label, selectedId, onPick }: Props) {
                 }`}
               >
                 <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-xs tabular-nums">
-                  {toMarathiDigits(student.gr_no)}
+                  {student.gr_no}
                 </span>
                 <span className="min-w-0 truncate">{student.full_name}</span>
               </button>

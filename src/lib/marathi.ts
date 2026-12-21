@@ -22,8 +22,9 @@ export function toMarathiDigits(value: string | number): string {
   return String(value).replace(/\d/g, (d) => DIGITS[Number(d)] ?? d);
 }
 
-export function toAsciiDigits(value: string): string {
-  return value.replace(/[०-९]/g, (d) => String(DIGITS.indexOf(d)));
+/** Turns Devanagari digits (०-९) into English digits (0-9); everything else stays as it is. */
+export function toEnglishDigits(value: string | number): string {
+  return String(value).replace(/[०-९]/g, (d) => String(DIGITS.indexOf(d)));
 }
 
 function words(n: number): string {
@@ -35,7 +36,7 @@ function yearWords(year: number): string {
   const tail = rest === 0 ? "" : ` ${words(rest)}`;
   if (year >= 2000 && year < 2100) return `दोन हजार${tail}`;
   if (year >= 1100 && year < 2000) return `${words(Math.floor(year / 100))}शे${tail}`;
-  return toMarathiDigits(year);
+  return String(year);
 }
 
 export function parseIsoDate(iso: string | null): { y: number; m: number; d: number } | null {
@@ -49,13 +50,13 @@ export function parseIsoDate(iso: string | null): { y: number; m: number; d: num
   return { y, m, d };
 }
 
-/** 2010-06-05 -> ०५/०६/२०१० */
-export function formatDateMr(iso: string | null): string {
+/** 2010-06-05 -> 05/06/2010 */
+export function formatDate(iso: string | null): string {
   const date = parseIsoDate(iso);
   if (!date) return "";
   const dd = String(date.d).padStart(2, "0");
   const mm = String(date.m).padStart(2, "0");
-  return toMarathiDigits(`${dd}/${mm}/${date.y}`);
+  return `${dd}/${mm}/${date.y}`;
 }
 
 /** 2010-06-05 -> पाच जून दोन हजार दहा */
@@ -68,7 +69,7 @@ export function dateInWords(iso: string | null): string {
 /** The school year runs from June to May. */
 export function academicYear(today: Date): string {
   const start = today.getMonth() >= 5 ? today.getFullYear() : today.getFullYear() - 1;
-  return toMarathiDigits(`${start}-${String((start + 1) % 100).padStart(2, "0")}`);
+  return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
 }
 
 export function todayIso(today: Date): string {

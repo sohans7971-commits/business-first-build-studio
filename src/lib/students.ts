@@ -1,6 +1,6 @@
 import type { Database } from "@/integrations/supabase/types";
 
-import { toAsciiDigits } from "./marathi";
+import { toEnglishDigits } from "./marathi";
 
 export type StudentRow = Database["public"]["Tables"]["students"]["Row"];
 // The photo is saved separately, so an Excel import never touches it.
@@ -14,7 +14,7 @@ type FieldKind = "text" | "number" | "date" | "gender" | "long" | "class" | "rea
 export const CLASS_OPTIONS = ["१ ली", "२ री", "३ री", "४ थी", "५ वी", "६ वी", "७ वी", "८ वी"];
 export const PROGRESS_OPTIONS = ["उत्तम", "चांगली", "समाधानकारक"];
 export const CONDUCT_OPTIONS = ["उत्तम", "चांगली"];
-export const LEAVING_REASONS = ["पुढील शिक्षणासाठी", "पालकांची बदली झाल्यामुळे"];
+export const LEAVING_REASONS = ["पुढील शिक्षणासाठी", "पालकांच्या विनंती अर्जावरुन दाखला दिला."];
 export const OTHER_REASON = "इतर कारण";
 
 /** Which dropdown entry a stored leaving reason belongs to; anything hand-written counts as "other". */
@@ -31,7 +31,7 @@ export function otherReasonText(value: string): string {
 
 /** Turns a class written as 5, ५ or ५ वी into the dropdown entry; other text is kept as it is. */
 export function normalizeClass(value: string): string {
-  const match = /^([1-8])\s*(ली|री|थी|वी)?$/.exec(toAsciiDigits(value).trim());
+  const match = /^([1-8])\s*(ली|री|थी|वी)?$/.exec(toEnglishDigits(value).trim());
   const digit = match?.[1];
   return digit ? (CLASS_OPTIONS[Number(digit) - 1] ?? value.trim()) : value.trim();
 }
@@ -47,7 +47,7 @@ export function isCertificateToken(token: string): boolean {
 
 export const FIELDS: { key: FieldKey; label: string; kind: FieldKind }[] = [
   { key: "gr_no", label: "रजिस्टर क्रमांक", kind: "number" },
-  { key: "student_id", label: "स्टुडंट आयडी", kind: "text" },
+  { key: "student_id", label: "स्टुडंट आयडी / पेन आयडी", kind: "text" },
   { key: "aadhaar_no", label: "आधार क्रमांक", kind: "text" },
   { key: "apaar_id", label: "अपार आयडी (APAAR ID)", kind: "text" },
   { key: "full_name", label: "विद्यार्थ्याचे पूर्ण नाव", kind: "text" },
@@ -97,18 +97,18 @@ export type FormResult = { ok: true; input: StudentInput } | { ok: false; error:
 
 /** Checks a filled form and turns it into a record ready to save. */
 export function formToInput(form: StudentForm): FormResult {
-  const grText = toAsciiDigits(form.gr_no.trim());
+  const grText = toEnglishDigits(form.gr_no.trim());
   if (!/^\d+$/.test(grText) || Number(grText) < 1) {
     return { ok: false, error: "रजिस्टर क्रमांक अंकात भरा." };
   }
   if (form.full_name.trim() === "") {
     return { ok: false, error: "विद्यार्थ्याचे पूर्ण नाव भरा." };
   }
-  const aadhaar = toAsciiDigits(form.aadhaar_no).replace(/\s+/g, "");
+  const aadhaar = toEnglishDigits(form.aadhaar_no).replace(/\s+/g, "");
   if (aadhaar !== "" && !/^\d{12}$/.test(aadhaar)) {
     return { ok: false, error: "आधार क्रमांक १२ अंकी असावा." };
   }
-  const apaar = toAsciiDigits(form.apaar_id).replace(/\s+/g, "");
+  const apaar = toEnglishDigits(form.apaar_id).replace(/\s+/g, "");
   if (apaar !== "" && !/^\d{12}$/.test(apaar)) {
     return { ok: false, error: "अपार आयडी १२ अंकी असावा." };
   }
@@ -169,15 +169,25 @@ function pad(n: number): string {
   return String(n).padStart(2, "0");
 }
 
-/** Accepts an Excel date, dd/mm/yyyy, dd-mm-yyyy or yyyy-mm-dd. */
+function utcIso(date: Date): string | null {
+  if (Number.isNaN(date.getTime())) return null;
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+}
+
+/** Excel counts days from 30 December 1899. */
+function serialToIso(serial: number): string | null {
+  if (serial < 1 || serial > 100_000) return null;
+  return utcIso(new Date(Math.round((serial - 25569) * 86_400_000)));
+}
+
+/** Accepts an Excel date or date serial number, dd/mm/yyyy, dd-mm-yyyy or yyyy-mm-dd. */
 export function cellToIsoDate(cell: unknown): string | null {
-  if (cell instanceof Date) {
-    if (Number.isNaN(cell.getTime())) return null;
-    return `${cell.getUTCFullYear()}-${pad(cell.getUTCMonth() + 1)}-${pad(cell.getUTCDate())}`;
-  }
+  if (cell instanceof Date) return utcIso(cell);
+  if (typeof cell === "number") return serialToIso(cell);
   if (cell === null || cell === undefined) return null;
-  const text = toAsciiDigits(String(cell)).trim();
-  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text);
+  const text = toEnglishDigits(String(cell)).trim();
+  if (/^\d{4,5}(\.\d+)?$/.test(text)) return serialToIso(Number(text));
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/.exec(text);
   const dmy = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(text);
   const parts = iso ? [iso[1], iso[2], iso[3]] : dmy ? [dmy[3], dmy[2], dmy[1]] : null;
   if (!parts) return null;
@@ -195,45 +205,141 @@ function cellToGender(cell: unknown): string {
   return "male";
 }
 
-export type ImportResult = { records: StudentInput[]; skippedRows: number[]; missingHeaders: string[] };
+/** Column headings an Excel file may use for each field, besides the app's own label. */
+const HEADER_ALIASES: Record<FieldKey, string[]> = {
+  gr_no: ["जनरल रजिस्टर क्रमांक", "रजि. क्र.", "रजिस्टर नंबर", "जनरल रजिस्टर नंबर", "GR No", "GR Number", "General Register No", "Register No"],
+  student_id: ["स्टुडंट आयडी", "पेन आयडी", "स्टुडंट आयडी (सरल आयडी)", "सरल आयडी", "PEN ID", "PEN", "PEN No", "Student ID", "Saral ID"],
+  aadhaar_no: ["आधार नंबर", "आधार", "Aadhaar No", "Aadhar No", "Aadhaar Number", "Aadhar Number", "Aadhaar", "Aadhar", "UID"],
+  apaar_id: ["अपार आयडी", "APAAR ID", "APAAR", "Apaar No"],
+  full_name: ["विद्यार्थ्याचे नाव", "पूर्ण नाव", "नाव", "Student Name", "Full Name", "Name"],
+  mother_name: ["Mother Name", "Mother's Name", "Mothers Name"],
+  gender: ["Gender", "Sex"],
+  religion: ["Religion"],
+  caste: ["Caste"],
+  mother_tongue: ["Mother Tongue"],
+  birth_place: ["जन्म ठिकाण", "Place of Birth", "Birth Place"],
+  dob: ["जन्मतारीख", "जन्म दिनांक", "जन्म तारीख", "DOB", "Date of Birth"],
+  dob_words: ["जन्मतारीख अक्षरी", "DOB in words"],
+  previous_school: ["Previous School"],
+  previous_class: ["Previous Class"],
+  admission_date: ["प्रवेश तारीख", "Admission Date", "Date of Admission"],
+  admitted_class: ["प्रवेश इयत्ता", "Admitted Class", "Admission Class"],
+  current_class: ["इयत्ता", "Current Class", "Class", "Std", "Standard"],
+  leaving_date: ["शाळा सोडल्याची तारीख", "Leaving Date", "Date of Leaving"],
+  leaving_class: ["Leaving Class"],
+  leaving_reason: ["Reason for Leaving", "Leaving Reason", "Reason"],
+  remarks: ["Remarks", "Remark"],
+};
 
-/** Reads sheet rows (header first) into records; rows without a GR number or name are skipped. */
-export function parseSheetRows(rows: unknown[][]): ImportResult {
-  const header = (rows[0] ?? []).map((cell) => String(cell ?? "").trim());
+/** Headings compare without spaces, punctuation, letter case or digit script. */
+function plainKey(text: unknown): string {
+  return toEnglishDigits(String(text ?? ""))
+    .toLowerCase()
+    .replace(/[\s.,:;/\\\-_()'"’—]+/g, "");
+}
+
+const HEADER_LOOKUP = new Map<string, FieldKey>(
+  FIELDS.flatMap((field) =>
+    [field.label, ...HEADER_ALIASES[field.key]].map((name): [string, FieldKey] => [plainKey(name), field.key]),
+  ),
+);
+
+function matchColumns(row: unknown[]): Map<FieldKey, number> {
   const columns = new Map<FieldKey, number>();
-  for (const field of FIELDS) {
-    const index = header.indexOf(field.label);
-    if (index >= 0) columns.set(field.key, index);
-  }
-  const missingHeaders = (["gr_no", "full_name"] as FieldKey[])
+  row.forEach((cell, index) => {
+    const key = HEADER_LOOKUP.get(plainKey(cell));
+    if (key && !columns.has(key)) columns.set(key, index);
+  });
+  return columns;
+}
+
+const NOT_AVAILABLE = new Set(["", "उपलब्धनाही", "नाही", "लागूनाही", "na", "nil", "null", "none", "notavailable"]);
+
+/** A cell as clean text; a number Excel stored (even one it shows as 1.23E+11) keeps every digit. */
+function cellToText(cell: unknown): string {
+  if (cell === null || cell === undefined) return "";
+  if (typeof cell === "number") return Number.isInteger(cell) ? cell.toFixed(0) : String(cell);
+  return String(cell).trim();
+}
+
+type IdCell = { value: string; unreadable: boolean };
+
+/** An ID number as a clean string; "उपलब्ध नाही" and the like count as blank. */
+function cellToId(cell: unknown, twelveDigits: boolean): IdCell {
+  const text = toEnglishDigits(cellToText(cell));
+  if (NOT_AVAILABLE.has(plainKey(text))) return { value: "", unreadable: false };
+  // Text such as "1.23457E+11" has already lost its last digits, so it cannot be trusted.
+  if (/^\d(\.\d+)?e\+?\d+$/i.test(text)) return { value: "", unreadable: true };
+  if (!twelveDigits) return { value: text, unreadable: false };
+  const digits = text.replace(/[\s-]/g, "");
+  return /^\d{12}$/.test(digits) ? { value: digits, unreadable: false } : { value: "", unreadable: true };
+}
+
+export type ImportResult = {
+  records: StudentInput[];
+  /** Sheet rows left out because they have no register number or no name. */
+  skippedRows: number[];
+  /** Sheet rows saved with an unreadable ID or date left blank. */
+  checkRows: number[];
+  missingHeaders: string[];
+};
+
+/**
+ * Reads sheet rows into records. The heading row may sit below a title and may use other
+ * names for the columns; only rows without a register number or name are skipped.
+ */
+export function parseSheetRows(rows: unknown[][]): ImportResult {
+  const required: FieldKey[] = ["gr_no", "full_name"];
+  let headerIndex = rows.slice(0, 15).findIndex((row) => {
+    const found = matchColumns(row);
+    return required.every((key) => found.has(key));
+  });
+  const columns = matchColumns(rows[Math.max(headerIndex, 0)] ?? []);
+  const missingHeaders = required
     .filter((key) => !columns.has(key))
     .map((key) => FIELDS.find((field) => field.key === key)?.label ?? key);
-  if (missingHeaders.length > 0) return { records: [], skippedRows: [], missingHeaders };
+  if (missingHeaders.length > 0) return { records: [], skippedRows: [], checkRows: [], missingHeaders };
+  headerIndex = Math.max(headerIndex, 0);
 
   const byGr = new Map<number, StudentInput>();
   const skippedRows: number[] = [];
-  rows.slice(1).forEach((row, offset) => {
+  const checkRows: number[] = [];
+  rows.slice(headerIndex + 1).forEach((row, offset) => {
+    const rowNumber = headerIndex + offset + 2;
     const cell = (key: FieldKey): unknown => {
       const index = columns.get(key);
       return index === undefined ? undefined : row[index];
     };
-    if (row.every((value) => value === null || value === undefined || String(value).trim() === "")) return;
+    if (row.every((value) => cellToText(value) === "")) return;
+    let unreadable = false;
     const form = emptyForm();
     for (const field of FIELDS) {
       const value = cell(field.key);
-      if (DATE_KEYS.includes(field.key)) form[field.key] = cellToIsoDate(value) ?? "";
-      else if (field.key === "gender") form[field.key] = cellToGender(value);
-      else if (field.kind === "class") form[field.key] = normalizeClass(String(value ?? ""));
-      else form[field.key] = value === null || value === undefined ? "" : String(value).trim();
+      if (DATE_KEYS.includes(field.key)) {
+        const iso = cellToIsoDate(value);
+        if (iso === null && !NOT_AVAILABLE.has(plainKey(cellToText(value)))) unreadable = true;
+        form[field.key] = iso ?? "";
+      } else if (field.key === "gr_no") form[field.key] = cellToText(value).replace(/\.0+$/, "");
+      else if (field.key === "aadhaar_no" || field.key === "apaar_id" || field.key === "student_id") {
+        const id = cellToId(value, field.key !== "student_id");
+        if (id.unreadable) unreadable = true;
+        form[field.key] = id.value;
+      } else if (field.key === "gender") form[field.key] = cellToGender(value);
+      else if (field.kind === "class") form[field.key] = normalizeClass(cellToText(value));
+      else form[field.key] = cellToText(value);
     }
     const result = formToInput(form);
-    if (result.ok) byGr.set(result.input.gr_no, result.input);
-    else skippedRows.push(offset + 2);
+    if (!result.ok) {
+      skippedRows.push(rowNumber);
+      return;
+    }
+    byGr.set(result.input.gr_no, result.input);
+    if (unreadable) checkRows.push(rowNumber);
   });
-  return { records: [...byGr.values()], skippedRows, missingHeaders: [] };
+  return { records: [...byGr.values()], skippedRows, checkRows, missingHeaders: [] };
 }
 
 /** Removes characters that would change the meaning of a search filter. */
 export function cleanSearchTerm(term: string): string {
-  return toAsciiDigits(term).replace(/[,()%*\\"]/g, " ").trim();
+  return toEnglishDigits(term).replace(/[,()%*\\"]/g, " ").trim();
 }

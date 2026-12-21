@@ -154,16 +154,31 @@ export async function exportStudentsToExcel(): Promise<{ blob: Blob; count: numb
   return { blob, count: students.length };
 }
 
-export async function importStudentsFromExcel(file: File): Promise<ImportResult> {
+/** The file was read, but the database refused part of it; `saved` rows went in before that. */
+export class ImportSaveError extends Error {
+  constructor(
+    message: string,
+    readonly saved: number,
+  ) {
+    super(message);
+  }
+}
+
+export type ImportOutcome = ImportResult & { saved: number };
+
+/** Saves every readable row; a register number that already exists is updated, not refused. */
+export async function importStudentsFromExcel(file: File): Promise<ImportOutcome> {
   const { readSheet } = await import("read-excel-file/browser");
   const rows = (await readSheet(file)) as unknown[][];
   const result = parseSheetRows(rows);
-  for (let start = 0; start < result.records.length; start += 200) {
-    const chunk = result.records.slice(start, start + 200);
-    const { error } = await supabase.from("students").upsert(chunk, { onConflict: "gr_no" });
-    if (error) throw new Error(error.message);
+  let saved = 0;
+  for (let start = 0; start < result.records.length; start += 100) {
+    const chunk = result.records.slice(start, start + 100);
+    const { data, error } = await supabase.from("students").upsert(chunk, { onConflict: "gr_no" }).select("gr_no");
+    if (error) throw new ImportSaveError(error.message, saved);
+    saved += data.length;
   }
-  return result;
+  return { ...result, saved };
 }
 
 export function downloadBlob(blob: Blob, filename: string): void {
@@ -188,6 +203,7 @@ export const EMPTY_SCHOOL: SchoolInput = {
   district: "",
   udise_no: "",
   recognition_no: "",
+  established_year: "1954",
   board: "",
   medium: "",
   phone: "",

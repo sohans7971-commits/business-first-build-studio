@@ -35,7 +35,7 @@ const SCHOOL_FIELDS: { key: Exclude<keyof SchoolInput, "logo_data">; label: stri
   { key: "taluka", label: "तालुका" },
   { key: "district", label: "जिल्हा" },
   { key: "udise_no", label: "यु-डायस क्रमांक" },
-  { key: "recognition_no", label: "शाळा मान्यता क्रमांक" },
+  { key: "established_year", label: "शाळा स्थापना वर्ष" },
   { key: "board", label: "बोर्ड / परिषद" },
   { key: "medium", label: "माध्यम" },
   { key: "phone", label: "दूरध्वनी" },

@@ -71,6 +71,7 @@ export type Database = {
           board: string
           district: string
           email: string
+          established_year: string
           id: number
           logo_data: string
           medium: string
@@ -88,6 +89,7 @@ export type Database = {
           board?: string
           district?: string
           email?: string
+          established_year?: string
           id?: number
           logo_data?: string
           medium?: string
@@ -104,6 +106,7 @@ export type Database = {
           board?: string
           district?: string
           email?: string
+          established_year?: string
           id?: number
           logo_data?: string
           medium?: string

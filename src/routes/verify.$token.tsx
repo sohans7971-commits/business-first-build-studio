@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ShieldAlert, ShieldCheck } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatDateMr, toMarathiDigits } from "@/lib/marathi";
+import { formatDate, toEnglishDigits } from "@/lib/marathi";
 import { verifyCertificate } from "@/lib/students-data";
 import { isCertificateToken } from "@/lib/students";
 
@@ -64,12 +64,12 @@ function VerifyPage() {
                 [
                   ["प्रमाणपत्र", KIND_LABELS[found.kind] ?? found.kind],
                   ["शाळेचे नाव", found.school_name],
-                  ["रजिस्टर क्रमांक", toMarathiDigits(found.gr_no)],
+                  ["रजिस्टर क्रमांक", String(found.gr_no)],
                   ["विद्यार्थ्याचे नाव", found.full_name],
                   ["अपार आयडी (APAAR ID)", found.apaar_id],
-                  ["जन्मतारीख", formatDateMr(found.dob)],
-                  ["इयत्ता", found.class_name],
-                  ["प्रमाणपत्र दिल्याचा दिनांक", formatDateMr(found.issue_date)],
+                  ["जन्मतारीख", formatDate(found.dob)],
+                  ["इयत्ता", toEnglishDigits(found.class_name)],
+                  ["प्रमाणपत्र दिल्याचा दिनांक", formatDate(found.issue_date)],
                 ] as [string, string][]
               ).map(([label, value]) => (
                 <div key={label} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 py-2">
