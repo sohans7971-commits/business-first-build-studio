@@ -26,7 +26,7 @@ function blank(value: string): string {
 
 /** Printed documents show English digits only, whatever was typed into the record. */
 function english<T extends object>(record: T): T {
-  const copy: Record<string, unknown> = { ...record };
+  const copy = { ...record } as Record<string, unknown>;
   for (const [key, value] of Object.entries(copy)) {
     if (typeof value === "string") copy[key] = toEnglishDigits(value);
   }
@@ -149,7 +149,7 @@ export function LeavingCertificate({
 
   return (
     <article className="a4-sheet">
-      <div className="flex h-full min-h-[276mm] flex-col border-2 border-ink p-[6mm]">
+      <div className="flex h-full min-h-[276mm] flex-col border-2 border-ink p-[4mm]">
         {extras.copy === "duplicate" ? (
           <p className="mb-[1.5mm] text-center" data-testid="copy-badge">
             <span className="inline-block border-2 border-ink px-[5mm] py-[0.5mm] text-[13pt] font-bold tracking-wide">
@@ -176,23 +176,23 @@ export function LeavingCertificate({
           <tbody>
             {rows.map(([label, value], index) => (
               <tr key={label} className="border border-ink align-top">
-                <td className="w-[8mm] border-r border-ink px-1 py-[1.2mm] text-center">
+                <td className="w-[8mm] border-r border-ink px-1 py-[0.6mm] text-center">
                   {index + 1}
                 </td>
-                <td className="w-[78mm] border-r border-ink px-2 py-[1.2mm]">{label}</td>
-                <td className="px-2 py-[1.2mm] font-medium">{blank(value)}</td>
+                <td className="w-[78mm] border-r border-ink px-2 py-[0.6mm]">{label}</td>
+                <td className="px-2 py-[0.6mm] font-medium">{blank(value)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <p className="mt-3 text-[10.5pt]" data-testid="lc-declaration">
+        <p className="mt-2 text-[10.5pt]" data-testid="lc-declaration">
           दाखला देण्यात येतो की वरील माहिती शाळेतील जनरल रजिस्टर प्रमाणे देण्यात आली आहे.
         </p>
         <p className="mt-1 text-[10.5pt]">दिनांक : {blank(formatDate(extras.issueDate))}</p>
-        <div className="mt-auto grid grid-cols-3 gap-[6mm] pt-[6mm] text-center text-[10.5pt]" data-testid="lc-signatures">
+        <div className="mt-auto grid grid-cols-3 gap-[6mm] pt-[3mm] text-center text-[10.5pt]" data-testid="lc-signatures">
           {["वर्गशिक्षक स्वाक्षरी", "लेखनिक", "मुख्याध्यापक स्वाक्षरी व शिक्का"].map((label) => (
             <div key={label}>
-              <div className="h-[20mm] border border-dashed border-ink/50" />
+              <div className="h-[14mm] border border-dashed border-ink/50" />
               <p className="mt-1 border-t border-ink pt-1 font-semibold">{label}</p>
             </div>
           ))}

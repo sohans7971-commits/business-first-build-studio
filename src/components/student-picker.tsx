@@ -39,7 +39,7 @@ export function StudentPicker({ label, selectedId, onPick }: Props) {
             id="student-search"
             value={text}
             onChange={(event) => setText(event.target.value)}
-            placeholder="उदा. १२५ किंवा नाव"
+            placeholder="उदा. 125 किंवा नाव"
           />
           <Button type="submit" className="shrink-0">
             <Search className="size-4" />

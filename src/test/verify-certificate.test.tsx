@@ -28,8 +28,9 @@ vi.mock("@/lib/students-data", () => ({
 import { Route } from "@/routes/verify.$token";
 
 const VALID_TOKEN = "3f2b6c1e-8a4d-4e7b-9c21-5d6f7a8b9c0d";
-const VerifyPage = Route.options.component;
-if (!VerifyPage) throw new Error("Verify route component is missing");
+const component = Route.options.component;
+if (!component) throw new Error("Verify route component is missing");
+const VerifyPage: NonNullable<typeof component> = component;
 
 function renderVerify(token: string) {
   mockUseParams.mockReturnValue({ token });
